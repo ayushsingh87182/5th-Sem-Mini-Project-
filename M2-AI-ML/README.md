@@ -1,164 +1,350 @@
-# 🧠 M2 — AI & Machine Learning Module
+# M2 — AI & Machine Learning Module
 
-### Air-Gapped Predictive Copilot for Secure MPLS Operations
-**Module Owner:** Mohammed Farhan
-**Program:** 5th Semester Mini-Project — VTU, Information Science Engineering
-**Status:** 📋 Planning Phase
+### MLPS Air-Gapped Predictive Copilot for Secure MPLS Operations
 
----
+**Module Owner:** Mohammed Farhan  
+**Program:** 5th Semester Mini-Project — VTU, Information Science and Engineering  
+**Module:** M2 — AI/ML
 
-## 📖 Overview
-
-This module forms the **intelligence core** of the Air-Gapped Predictive Copilot — a fully offline AI system designed for secure, air-gapped environments (defence, space, and government networks) where cloud-based monitoring tools cannot be used.
-
-The M2 module is responsible for turning raw MPLS network telemetry into **actionable predictive intelligence** — spotting abnormal behavior as it happens and forecasting failures before they occur, without ever sending data outside the local machine.
+**Status:** Implementation completed on synthetic telemetry; real M1 data integration and M4 backend integration pending.
 
 ---
 
-## ❓ Why This Matters
+## 1. Overview
 
-Traditional AI-powered network monitoring tools rely on cloud infrastructure for processing and model inference. In air-gapped environments, this is a non-starter — there's no internet access, period. Operators are left with manual monitoring, which is slow and reactive.
+M2 is the AI/ML intelligence module of the MLPS Air-Gapped Predictive Copilot.
 
-This module solves that by running everything **locally**:
-- No external API calls
-- No data leaves the device
-- Fully functional in isolated, secure environments
+Its responsibility is to process MPLS network telemetry, identify abnormal network behaviour, and provide model-generated insights that can eventually be consumed by the project's backend and operator copilot.
 
----
+The module currently implements two machine learning approaches:
 
-## 🎯 Objectives
+1. **Isolation Forest:** Unsupervised anomaly detection on tabular network telemetry.
+2. **LSTM Autoencoder:** Sequence-based anomaly detection using reconstruction errors.
 
-- Detect abnormal network behavior in real time using unsupervised learning
-- Predict the likelihood of future failures using historical time-series patterns
-- Keep the entire pipeline lightweight enough to run offline on standard hardware
-- Produce clean, structured output that downstream systems can easily consume
+The models are developed and executed locally. Once dependencies, datasets and model files are available on the target machine, inference does not require cloud-based AI services.
 
 ---
 
-## 🛠️ Tech Stack
+## 2. Objectives
 
-| Category | Tools / Libraries |
+- Generate and process MPLS-style telemetry.
+- Perform exploratory data analysis.
+- Detect anomalous network behaviour.
+- Learn normal temporal patterns from telemetry sequences.
+- Evaluate model performance using appropriate metrics.
+- Prepare the AI/ML pipeline for integration with M1 and M4.
+- Support deployment in an offline environment.
+
+---
+
+## 3. Technology Stack
+
+| Category | Technology |
 |---|---|
-| Language | Python 3.x |
-| Data Handling | Pandas, NumPy |
-| Anomaly Detection | Scikit-learn (Isolation Forest) |
-| Boosted Models | XGBoost |
-| Deep Learning | LSTM (via TensorFlow/Keras or PyTorch) |
-| Visualization (EDA) | Matplotlib, Seaborn |
-| Domain Focus | Anomaly Detection, Time-Series Forecasting |
+| Programming Language | Python 3.10 |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn |
+| Anomaly Detection | Isolation Forest |
+| Deep Learning | TensorFlow CPU, Keras |
+| Time-Series Modelling | LSTM Autoencoder |
+| Visualization | Matplotlib |
+| Model Persistence | Joblib, Keras |
+| Backend Integration (planned) | Flask / M4 |
 
 ---
 
-## 🧩 Deliverables
+## 4. Dataset
 
-| # | Deliverable | Description |
-|---|---|---|
-| 1 | **Data Preprocessing Pipeline** | Cleans, normalizes, and structures raw telemetry into model-ready format |
-| 2 | **Exploratory Data Analysis (EDA)** | Identifies patterns, trends, and irregularities in telemetry data |
-| 3 | **Isolation Forest Model** | Unsupervised model that flags anomalous network behavior |
-| 4 | **LSTM Model** | Time-series model that predicts likelihood of near-future failures |
-| 5 | **Model Output Package** | Structured predictions (JSON/CSV) ready for integration |
+The initial development and evaluation pipeline uses synthetically generated MPLS telemetry.
 
----
-
-## 🧠 Model Approach
-
-### 1️⃣ Isolation Forest — Anomaly Detection
-- **Why:** Unsupervised, doesn't need labeled failure data (which is scarce/nonexistent in this domain), and is efficient on tabular telemetry data.
-- **What it does:** Isolates outliers by randomly partitioning data — anomalies get isolated faster than normal points, giving each data point an anomaly score.
-- **Output:** Binary flag (normal/anomalous) + anomaly score per telemetry snapshot.
-
-### 2️⃣ LSTM — Failure Prediction
-- **Why:** Network telemetry is sequential/time-dependent — LSTM captures temporal patterns that simpler models miss.
-- **What it does:** Learns from historical sequences of telemetry to forecast the probability of failure in a future time window.
-- **Output:** Failure probability score over a rolling time window.
-
----
-
-## 🗺️ Pipeline Workflow
-
-Raw Telemetry (from Networking Module)
-                          ↓
-             Data Cleaning & Preprocessing
-                          ↓
-             Exploratory Data Analysis (EDA)
-                          ↓
-    ┌─────────────────────┴─────────────────────┐
-    ↓                                             ↓
-    Isolation Forest LSTM      (Anomaly Detection) (Failure Prediction)
-↓ ↓
-└─────────────────────┬─────────────────────┘
-                ↓
-Combined Output (JSON/CSV)
-                ↓
-Ready for Backend/API Integration
-
----
-
-## 📊 Evaluation Plan
-
-| Model | Metrics |
+| Property | Value |
 |---|---|
-| Isolation Forest | Precision, Recall, F1-score (on labeled test anomalies), anomaly score distribution |
-| LSTM | RMSE, MAE, prediction accuracy over rolling windows |
+| Number of routers | 10 |
+| Router IDs | R01–R10 |
+| Simulation duration | 3 days |
+| Sampling interval | 5 seconds |
+| Samples per router | 51,840 |
+| Total records | 518,400 |
+| Number of columns | 9 |
+
+### Telemetry features
+
+- `timestamp`
+- `router_id`
+- `cpu_utilization`
+- `bandwidth_utilization`
+- `latency`
+- `packet_loss`
+- `jitter`
+- `ground_truth_anomaly`
+- `anomaly_type`
+
+The synthetic dataset includes normal network behaviour and injected anomaly scenarios.
+
+**Important:** Current model results are based on synthetic data. They must not be interpreted as validated performance on a production MPLS network.
 
 ---
 
-## 📅 Timeline
-## 🚀 Project Roadmap
+## 5. Implemented Models
 
-| Phase                       | Status   | Target Date |
-| Repo Setup & Module Scoping | ✅ Done  | Aug 2026 |
-| Internship Onboarding + DSA Readiness Checkpoint | 🔄 In Progress | ~Aug 24, 2026 |
-| Data Simulation & Preprocessing | ⏳ Not Started | Post Aug 24 |
-| Exploratory Data Analysis (EDA) | ⏳ Not Started | Post Aug 24 |
-| Isolation Forest Implementation | ⏳ Not Started | TBD |
-| LSTM Implementation | ⏳ Not Started | TBD |
-| Model Evaluation & Tuning | ⏳ Not Started | TBD |
-| Output Packaging & Handoff | ⏳ Not Started | TBD |
+### 5.1 Isolation Forest — Anomaly Detection
 
-> **Note:** Build work is intentionally deferred until internship rhythm is stable and DSA fundamentals (Phase 1) are locked in. This project runs on a "quality over rushed output" principle.
+Isolation Forest is an unsupervised learning algorithm used to identify observations that differ significantly from normal telemetry patterns.
+
+The model analyses network features and assigns anomaly scores. A calibrated threshold is used to classify observations as normal or anomalous.
+
+#### V2 evaluation results
+
+| Metric | Result |
+|---|---:|
+| Precision | 70.31% |
+| Recall | 100% |
+| F1-score | 0.83 |
+| Validation False Positive Rate | 0.1008% |
+| Test True Positives | 469 |
+| Test False Positives | 198 |
+
+Test confusion matrix:
+
+| | Predicted Normal | Predicted Anomaly |
+|---|---:|---:|
+| Actual Normal | 103,013 | 198 |
+| Actual Anomaly | 0 | 469 |
+
+The V2 model uses a separate training, validation and testing workflow. Its anomaly threshold was calibrated using validation data.
+
+**Saved model:** `models/isolation_forest.joblib`
+
+### 5.2 LSTM Autoencoder — Sequence-Based Anomaly Detection
+
+The LSTM Autoencoder learns patterns from sequences of normal telemetry.
+
+It reconstructs input sequences and uses reconstruction errors to identify behaviour that differs from learned normal patterns.
+
+#### Data preparation
+
+| Property | Value |
+|---|---:|
+| Training sequences | 82,268 |
+| Testing sequences | 103,570 |
+| Sequence length | 12 |
+| Features per timestep | 5 |
+| Testing anomaly windows | 535 |
+| Testing normal windows | 103,035 |
+
+The pipeline includes feature scaling, sequence generation, model training and evaluation.
+
+**Saved model:** `models/lstm_autoencoder.keras`
+
+The LSTM Autoencoder is currently implemented for anomaly detection. It should not be interpreted as a validated future-failure forecasting model.
 
 ---
 
-## 📂 Planned Folder Structure
+## 6. Pipeline Workflow
 
+```text
+Synthetic MPLS Telemetry
+          |
+          v
+Exploratory Data Analysis
+          |
+          v
+Data Preprocessing
+          |
+          +-------------------------+
+          |                         |
+          v                         v
+    Isolation Forest          LSTM Data Preparation
+          |                         |
+          v                         v
+    Anomaly Detection         LSTM Autoencoder
+          |                         |
+          v                         v
+    IF Evaluation             LSTM Evaluation
+          |                         |
+          +------------+------------+
+                       |
+                       v
+              Model Outputs
+                       |
+                       v
+          Future M4 Backend Integration
+```
+
+---
+
+## 7. Project Structure
+
+```text
 M2-AI-ML/
-├── README.md
-├── data/
-│ ├── raw/ # raw telemetry samples
-│ └── processed/ # cleaned, model-ready data
-├── notebooks/
-│ └── eda.ipynb # exploratory analysis
-├── models/
-│ ├── isolation_forest.py
-│ └── lstm_model.py
-├── output/
-│ └── predictions/ # model outputs for integration
-├── requirements.txt
-└── utils/
-└── preprocessing.py
+|
+|-- README.md
+|-- requirements.txt
+|-- .gitignore
+|
+|-- data/
+|   |-- raw/
+|   |   |-- telemetry.csv
+|   |
+|   |-- processed/
+|   |   |-- train.csv
+|   |   |-- test.csv
+|   |   |-- lstm_train.npz
+|   |   |-- lstm_test.npz
+|   |   |-- lstm_test_metadata.csv
+|   |   |-- lstm_scaler.joblib
+|   |   |-- eda_summary.csv
+|   |   |-- lstm_evaluation_results.csv
+|   |
+|   |-- predictions/
+|
+|-- models/
+|   |-- train_isolation_forest.py
+|   |-- train_lstm_autoencoder.py
+|   |-- evaluate_lstm_autoencoder.py
+|   |-- isolation_forest.joblib
+|   |-- lstm_autoencoder.keras
+|
+|-- preprocessing/
+|   |-- prepare_data.py
+|   |-- prepare_lstm_data.py
+|
+|-- scripts/
+    |-- generate_telemetry.py
+    |-- explore_data.py
+    |-- analyze_predictions.py
+    |-- analyze_router_behavior.py
+```
 
 ---
 
-## ⚙️ Setup (Once Build Phase Begins)
+## 8. Setup Instructions
 
-```bash
-# Clone and switch to module branch
-git checkout <your-branch-name>
+### Requirements
 
-# Navigate to module folder
-cd M2-AI-ML
+- Python 3.10
+- pip
+- Dependencies listed in `requirements.txt`
 
-# Install dependencies
+### Create and activate a virtual environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+### Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 ---
 
-## 👤 Author
+## 9. Running the Pipeline
 
-**Mohammed Farhan**
-AI & Machine Learning Module — M2
-5th Semester, Information Science Engineering
-VTU — Acharya Institute of Technology
+Run these commands from the `M2-AI-ML` directory.
+
+### Step 1: Generate synthetic telemetry
+
+```powershell
+python scripts\generate_telemetry.py
+```
+
+### Step 2: Explore the dataset
+
+```powershell
+python scripts\explore_data.py
+```
+
+### Step 3: Prepare data for Isolation Forest
+
+```powershell
+python preprocessing\prepare_data.py
+```
+
+### Step 4: Train Isolation Forest
+
+```powershell
+python models\train_isolation_forest.py
+```
+
+### Step 5: Prepare LSTM sequences
+
+```powershell
+python preprocessing\prepare_lstm_data.py
+```
+
+### Step 6: Train the LSTM Autoencoder
+
+```powershell
+python models\train_lstm_autoencoder.py
+```
+
+### Step 7: Evaluate the LSTM Autoencoder
+
+```powershell
+python models\evaluate_lstm_autoencoder.py
+```
+
+**Note:** Running the complete pipeline again may regenerate data and overwrite previously generated model artifacts and evaluation outputs.
+
+---
+
+## 10. Current Development Status
+
+| Component | Status |
+|---|---|
+| Synthetic telemetry generation | Completed |
+| Exploratory data analysis | Completed |
+| Data preprocessing | Completed |
+| Isolation Forest V1 | Completed |
+| Isolation Forest V2 and threshold calibration | Completed |
+| LSTM sequence preparation | Completed |
+| LSTM Autoencoder training | Completed |
+| LSTM Autoencoder evaluation pipeline | Implemented |
+| M1 real telemetry integration | Pending |
+| M4 backend/API integration | Pending |
+| End-to-end testing with real telemetry | Pending |
+
+---
+
+## 11. Integration Plan
+
+### M1 — Networking Module
+
+M2 currently uses synthetic telemetry. Once M1 provides real telemetry, the following steps will be required:
+
+1. Inspect the real telemetry schema.
+2. Map M1 fields to the features expected by M2.
+3. Handle missing values and differences in sampling intervals.
+4. Update preprocessing and sequence generation as required.
+5. Retrain and recalibrate the models using suitable real telemetry.
+6. Evaluate performance on representative real-world scenarios.
+
+### M4 — Backend Module
+
+M2 will provide model predictions in a structured format suitable for backend consumption.
+
+The final integration contract will be agreed with M4. Field names, data types and response structure must be validated before claiming API integration is complete.
+
+---
+
+## 12. Important Limitations
+
+- Current evaluation uses synthetic telemetry rather than live network data.
+- Synthetic-data performance does not guarantee real-world performance.
+- The Isolation Forest threshold may require recalibration on real telemetry.
+- The LSTM Autoencoder requires validation against representative real network sequences.
+- Backend integration and end-to-end testing are not yet complete.
+
+---
+
+## 13. Author
+
+**Mohammed Farhan**  
+M2 — AI & Machine Learning  
+Information Science and Engineering  
+Acharya Institute of Technology  
+Visvesvaraya Technological University (VTU)
