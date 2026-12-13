@@ -1,0 +1,8 @@
+,cpu_utilization,cpu_utilization,cpu_utilization,bandwidth_utilization,bandwidth_utilization,bandwidth_utilization,latency,latency,latency,packet_loss,packet_loss,packet_loss,jitter,jitter,jitter
+,mean,min,max,mean,min,max,mean,min,max,mean,min,max,mean,min,max
+anomaly_type,,,,,,,,,,,,,,,
+combined,62.905,45.972,85.812,64.959,43.367,90.336,84.444,54.328,108.572,3.832,2.076,5.781,20.506,11.858,25.246
+congestion,29.355,11.304,47.545,76.268,50.318,100.0,98.122,58.418,125.591,3.034,1.321,10.534,22.26,14.145,36.847
+cpu_spike,68.806,49.525,91.408,39.493,16.618,74.326,21.822,11.741,32.625,0.08,0.001,0.191,3.591,0.768,5.896
+normal,30.573,5.601,52.579,45.007,7.541,82.491,23.252,9.413,36.691,0.081,0.0,0.262,3.802,0.0,8.229
+packet_loss,31.102,10.126,47.261,46.604,15.262,76.274,51.427,32.354,68.483,5.192,3.277,7.628,16.968,10.786,23.208
