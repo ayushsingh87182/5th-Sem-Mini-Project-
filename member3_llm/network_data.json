@@ -1,0 +1,15 @@
+{
+  "device_id": "MPLS-R1",
+  "timestamp": "2026-12-12T11:15:00",
+  "anomaly_detected": true,
+  "anomaly_score": 0.87,
+  "predicted_fault": "High network traffic anomaly",
+  "fault_risk": "HIGH",
+  "fault_probability": 0.87,
+  "severity": "HIGH",
+  "detected_by": [
+    "Isolation Forest",
+    "LSTM Autoencoder"
+  ],
+  "message": "Unusual network behavior detected"
+}
