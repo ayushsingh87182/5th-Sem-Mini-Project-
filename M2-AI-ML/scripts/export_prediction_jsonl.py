@@ -1,86 +1,60 @@
-"""Export chronological test predictions using the M4-compatible record shape.
+"""Export combined M2 test predictions using the M4-compatible record shape."""
 
-This exporter preserves the distinction between future fault predictions and
-current anomaly detection. Anomaly fields remain null because the available
-Isolation Forest output is from a different evaluation split and cannot be
-joined to these predictions by timestamp.
-"""
-
-import csv
+import sys
 import json
 from pathlib import Path
 
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from models.predict_telemetry import _load_artifacts, predict_frame
+
 RAW_FILE = ROOT / "data" / "raw" / "predictive_telemetry.csv"
-PREDICTION_FILE = ROOT / "models" / "fault_prediction_test_results.csv"
-THRESHOLD_FILE = ROOT / "models" / "fault_prediction_threshold.json"
 OUTPUT_FILE = ROOT / "data" / "predictions" / "predictive_test.jsonl"
+FEATURES = [
+    "cpu_utilization", "bandwidth_utilization", "latency",
+    "packet_loss", "jitter",
+]
+REQUIRED = ["timestamp", "router_id", *FEATURES]
 SEQUENCE_LENGTH = 12
 TEST_START_RATIO = 0.85
-HORIZON_SECONDS = 300
-
-
-def read_csv(path):
-    with path.open("r", newline="", encoding="utf-8-sig") as stream:
-        return list(csv.DictReader(stream))
 
 
 def main():
-    raw = read_csv(RAW_FILE)
-    predictions = read_csv(PREDICTION_FILE)
-    with THRESHOLD_FILE.open("r", encoding="utf-8") as stream:
-        threshold = float(json.load(stream)["threshold"])
+    telemetry = pd.read_csv(RAW_FILE)
+    missing = sorted(set(REQUIRED) - set(telemetry.columns))
+    if missing:
+        raise ValueError(f"Missing telemetry columns: {missing}")
 
-    routers = {}
-    for row in raw:
-        routers.setdefault(row["router_id"], []).append(row)
+    test_parts = []
+    expected_records = 0
+    for _, group in telemetry.sort_values(["router_id", "timestamp"]).groupby("router_id", sort=True):
+        split_start = int(len(group) * TEST_START_RATIO)
+        test_group = group.iloc[split_start:]
+        test_parts.append(test_group[REQUIRED])
+        expected_records += max(0, len(test_group) - SEQUENCE_LENGTH + 1)
 
-    aligned_rows = []
-    for router_id in sorted(routers):
-        rows = routers[router_id]
-        split_start = int(len(rows) * TEST_START_RATIO)
-        test_rows = rows[split_start:]
-        endpoints = test_rows[SEQUENCE_LENGTH - 1:]
-        aligned_rows.extend((router_id, row) for row in endpoints)
-
-    if len(aligned_rows) != len(predictions):
+    test_telemetry = pd.concat(test_parts, ignore_index=True)
+    records = predict_frame(
+        test_telemetry,
+        _load_artifacts(),
+        data_source="simulator-generated project dataset",
+    )
+    if len(records) != expected_records:
         raise ValueError(
-            f"Alignment mismatch: {len(aligned_rows)} test endpoints but "
-            f"{len(predictions)} prediction rows. Refusing to export."
+            f"Expected {expected_records} prediction records, got {len(records)}. "
+            "Refusing to export misaligned predictions."
         )
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     with OUTPUT_FILE.open("w", encoding="utf-8", newline="\n") as stream:
-        for (router_id, telemetry), result in zip(aligned_rows, predictions):
-            probability = float(result["predicted_probability"])
-            predicted = bool(int(result["predicted_future_fault"]))
-            record = {
-                "device_id": router_id,
-                "timestamp": telemetry["timestamp"],
-                "anomaly_detected": None,
-                "anomaly_score": None,
-                "predicted_fault": (
-                    "Potential network fault within the next 5 minutes"
-                    if predicted else None
-                ),
-                "fault_risk": None,
-                "fault_probability": probability,
-                "severity": None,
-                "detected_by": ["Supervised LSTM fault predictor"],
-                "message": (
-                    "Future fault warning produced by the predictive model."
-                    if predicted else
-                    "No future fault warning produced by the predictive model."
-                ),
-                "prediction_horizon_seconds": HORIZON_SECONDS,
-                "prediction_threshold": threshold,
-                "data_source": "synthetic telemetry",
-            }
+        for record in records:
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    print(f"Exported {len(predictions)} records to {OUTPUT_FILE}")
-    print("Current anomaly fields are null because timestamp-aligned anomaly scores are unavailable.")
+    print(f"Exported {len(records)} combined M2 records to {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":

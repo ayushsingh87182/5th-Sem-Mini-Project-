@@ -20,7 +20,8 @@ FEATURES = [
     "jitter"
 ]
 
-TRAIN_RATIO = 0.80
+TRAIN_RATIO = 0.70
+VALIDATION_RATIO = 0.10
 SEQUENCE_LENGTH = 12
 TRAIN_STRIDE = 5
 TEST_STRIDE = 1
@@ -105,21 +106,25 @@ def main():
     ).reset_index(drop=True)
 
     train_parts = []
+    validation_parts = []
     test_parts = []
 
     for router_id, group in df.groupby("router_id", sort=True):
 
         group = group.sort_values("timestamp").reset_index(drop=True)
 
-        split = int(len(group) * TRAIN_RATIO)
+        train_end = int(len(group) * TRAIN_RATIO)
+        validation_end = int(len(group) * (TRAIN_RATIO + VALIDATION_RATIO))
 
-        train_parts.append(group.iloc[:split].copy())
-        test_parts.append(group.iloc[split:].copy())
+        train_parts.append(group.iloc[:train_end].copy())
+        validation_parts.append(group.iloc[train_end:validation_end].copy())
+        test_parts.append(group.iloc[validation_end:].copy())
 
     train_df = pd.concat(train_parts, ignore_index=True)
+    validation_df = pd.concat(validation_parts, ignore_index=True)
     test_df = pd.concat(test_parts, ignore_index=True)
 
-    # Fit scaler only on normal training observations
+    # Fit the scaler only on normal observations from the training period.
     normal_train = train_df[
         train_df["ground_truth_anomaly"] == 0
     ]
@@ -135,6 +140,12 @@ def main():
         train_df, scaler, training=True
     )
 
+    print("Creating validation sequences from normal telemetry...")
+
+    X_validation = create_sequences(
+        validation_df, scaler, training=True
+    )
+
     print("Creating testing sequences...")
 
     X_test, y_test, metadata = create_sequences(
@@ -146,6 +157,11 @@ def main():
     np.savez_compressed(
         OUTPUT_DIR / "lstm_train.npz",
         X=X_train
+    )
+
+    np.savez_compressed(
+        OUTPUT_DIR / "lstm_validation.npz",
+        X=X_validation
     )
 
     np.savez_compressed(
@@ -169,6 +185,7 @@ def main():
     print("=" * 50)
 
     print("Training sequences:", len(X_train))
+    print("Validation normal sequences:", len(X_validation))
     print("Testing sequences:", len(X_test))
     print("Sequence shape:", X_train.shape[1:])
     print("Training anomaly windows:", 0)
@@ -177,6 +194,7 @@ def main():
 
     print("\nSaved files:")
     print("data/processed/lstm_train.npz")
+    print("data/processed/lstm_validation.npz")
     print("data/processed/lstm_test.npz")
     print("data/processed/lstm_test_metadata.csv")
     print("data/processed/lstm_scaler.joblib")

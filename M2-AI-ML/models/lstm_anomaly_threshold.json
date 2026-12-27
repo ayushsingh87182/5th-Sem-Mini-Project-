@@ -1,0 +1,6 @@
+{
+  "threshold": 0.47433292865753174,
+  "validation_percentile": 99.9,
+  "calibration": "held-out normal chronological validation sequences",
+  "sequence_length": 12
+}

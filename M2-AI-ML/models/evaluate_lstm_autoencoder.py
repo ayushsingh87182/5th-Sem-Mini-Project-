@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import json
 from sklearn.metrics import (
     confusion_matrix,
     classification_report,
@@ -15,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "processed"
 
 ERROR_FILE = DATA_DIR / "lstm_reconstruction_errors.npz"
-TRAIN_FILE = DATA_DIR / "lstm_train.npz"
+VALIDATION_FILE = DATA_DIR / "lstm_validation.npz"
 TEST_FILE = DATA_DIR / "lstm_test.npz"
+MODEL_DIR = ROOT / "models"
+THRESHOLD_FILE = MODEL_DIR / "lstm_anomaly_threshold.json"
 
 # Load reconstruction errors and test labels
 data = np.load(ERROR_FILE)
@@ -24,9 +27,9 @@ data = np.load(ERROR_FILE)
 test_errors = data["errors"]
 y_test = data["labels"]
 
-# Load normal training sequences for threshold calibration
-train_data = np.load(TRAIN_FILE)
-X_train = train_data["X"]
+# Load held-out normal validation sequences for threshold calibration
+validation_data = np.load(VALIDATION_FILE)
+X_validation = validation_data["X"]
 
 # Load trained model
 from tensorflow.keras.models import load_model
@@ -35,21 +38,28 @@ model = load_model(
     ROOT / "models" / "lstm_autoencoder.keras"
 )
 
-print("Calculating normal training reconstruction errors...")
+print("Calculating held-out normal validation reconstruction errors...")
 
-train_reconstructed = model.predict(
-    X_train,
+validation_reconstructed = model.predict(
+    X_validation,
     batch_size=64,
     verbose=1
 )
 
-train_errors = np.mean(
-    np.abs(X_train - train_reconstructed),
+validation_errors = np.mean(
+    np.abs(X_validation - validation_reconstructed),
     axis=(1, 2)
 )
 
-# Calibrate threshold using normal training errors
-threshold = np.percentile(train_errors, 99.9)
+# Calibrate threshold using a later, held-out normal validation period.
+threshold = float(np.percentile(validation_errors, 99.9))
+with THRESHOLD_FILE.open("w", encoding="utf-8") as stream:
+    json.dump({
+        "threshold": threshold,
+        "validation_percentile": 99.9,
+        "calibration": "held-out normal chronological validation sequences",
+        "sequence_length": 12,
+    }, stream, indent=2)
 
 # Predict test anomalies
 y_pred = (test_errors > threshold).astype(int)
@@ -59,6 +69,7 @@ print("LSTM AUTOENCODER EVALUATION")
 print("=" * 55)
 
 print("Calibrated threshold:", threshold)
+print("Saved threshold:", THRESHOLD_FILE)
 
 print("\nConfusion Matrix:")
 print(confusion_matrix(y_test, y_pred))

@@ -1,0 +1,9 @@
+{
+    "prediction_horizon_seconds": 300,
+    "sequence_length": 12,
+    "threshold": 0.9904012084007263,
+    "validation_precision": 0.9592326139088729,
+    "validation_recall": 0.6666666666666666,
+    "validation_f1": 0.7866273352999017,
+    "threshold_selection": "maximum validation F1"
+}

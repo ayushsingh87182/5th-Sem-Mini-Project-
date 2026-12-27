@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import os
 
 import numpy as np
 import tensorflow as tf
@@ -20,6 +21,7 @@ DATA_DIR = ROOT / "data" / "processed"
 MODEL_DIR = ROOT / "models"
 
 TRAIN_FILE = DATA_DIR / "lstm_train.npz"
+VALIDATION_FILE = DATA_DIR / "lstm_validation.npz"
 TEST_FILE = DATA_DIR / "lstm_test.npz"
 
 MODEL_FILE = MODEL_DIR / "lstm_autoencoder.keras"
@@ -27,8 +29,8 @@ MODEL_FILE = MODEL_DIR / "lstm_autoencoder.keras"
 SEQUENCE_LENGTH = 12
 FEATURE_COUNT = 5
 
-EPOCHS = 30
-BATCH_SIZE = 64
+EPOCHS = int(os.getenv("MLPS_LSTM_AE_EPOCHS", "30"))
+BATCH_SIZE = int(os.getenv("MLPS_LSTM_AE_BATCH_SIZE", "64"))
 
 
 def main():
@@ -44,7 +46,11 @@ def main():
     train_data = np.load(TRAIN_FILE)
     X_train = train_data["X"]
 
+    validation_data = np.load(VALIDATION_FILE)
+    X_validation = validation_data["X"]
+
     print("Training shape:", X_train.shape)
+    print("Validation shape:", X_validation.shape)
 
     print("\nLoading testing data...")
 
@@ -106,7 +112,7 @@ def main():
     history = model.fit(
         X_train,
         X_train,
-        validation_split=0.1,
+        validation_data=(X_validation, X_validation),
         epochs=EPOCHS,
         batch_size=BATCH_SIZE,
         shuffle=True,
