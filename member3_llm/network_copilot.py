@@ -2,7 +2,18 @@
 import json
 import ollama
 
-FILE_NAME = "predictive_test.jsonl"
+from pathlib import Path
+
+DESKTOP = Path(__file__).resolve().parents[2]
+
+FILE_NAME = str(
+    DESKTOP
+    / "MPLS_GitHub"
+    / "M2-AI-ML"
+    / "data"
+    / "predictions"
+    / "predictive_test.jsonl"
+)
 MODEL_NAME = "llama3:latest"
 
 
